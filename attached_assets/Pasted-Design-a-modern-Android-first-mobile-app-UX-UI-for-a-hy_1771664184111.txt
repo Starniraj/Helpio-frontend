@@ -1,0 +1,353 @@
+Design a modern Android-first mobile app UX/UI for a hyperlocal instant help platform called “Sahay”.
+
+⭐ CORE CONCEPT
+
+This is NOT a ride-sharing app.
+
+This is a real-time Need Help / Offer Help platform where nearby people can request or provide help for anything.
+
+Examples:
+
+Ride or lift
+
+Vehicle breakdown help
+
+Delivery or pickup
+
+Electrician / plumber / local contact
+
+Emergency small assistance
+
+Daily micro tasks
+
+🎯 TARGET USERS
+
+Students
+
+Working professionals
+
+Skilled workers
+
+Unemployed users (micro earning)
+
+Urban Indian communities
+
+🎨 DESIGN STYLE (VERY IMPORTANT)
+
+Clean modern startup UI
+
+Minimal layout
+
+High white space
+
+Soft trust colors (Blue + Green)
+
+Rounded cards
+
+Premium Indian startup feel
+
+Friendly & safe appearance
+
+Utility-first (NOT social media style)
+
+Android-first design
+
+⚡ CORE UX PRINCIPLES
+
+User understands app in 3 seconds
+
+Instant action design
+
+Large CTA buttons
+
+Minimal typing
+
+Trust & safety visible everywhere
+
+Card-based layout
+
+Fast posting (under 10 seconds)
+
+🧱 COMPLETE APP FLOW (ALL SCREENS)
+1️⃣ Splash Screen
+
+Simple logo animation
+
+Brand name: Sahay
+
+Trust tagline
+
+2️⃣ LOGIN / ONBOARDING (UPDATED)
+
+Login via OTP with:
+
+Name
+
+Phone Number
+
+Profession (Dropdown Selection)
+
+Profession options:
+
+Student
+
+Teacher
+
+Engineer
+
+Plumber
+
+Electrician
+
+Driver
+
+Delivery Partner
+
+Freelancer
+
+Other
+
+UX Requirements:
+
+Clean onboarding
+
+Minimal fields
+
+Friendly icons for professions
+
+Trust-first design
+
+🔥 PROFESSION-BASED LOGIC (NEW CORE RULE)
+
+After login:
+
+User can raise any help request (no restriction).
+
+User will see help requests related to their selected profession in OFFER HELP section.
+
+Examples:
+
+Electrician → sees electrical help requests
+
+Plumber → sees plumbing requests
+
+Student → sees general micro tasks
+
+Driver → sees transport-related requests
+
+Filtering should feel automatic and smart.
+
+3️⃣ HOME SCREEN (MAIN UI)
+
+Top priority design.
+
+Include:
+
+Two LARGE action cards:
+
+🟦 NEED HELP
+🟩 OFFER HELP
+
+Nearby activity indicator
+
+Safety-first banner
+
+Quick category shortcuts
+
+Design goals:
+
+Understand app instantly
+
+One-tap action
+
+4️⃣ NEED HELP FLOW
+
+Fast posting UX:
+
+Select help category
+
+Describe help (text OR quick options)
+
+Add location
+
+Choose FREE or PAID
+
+Set budget if PAID
+
+Post request
+
+Design:
+
+Step-based cards
+
+Large buttons
+
+Minimal input fields
+
+5️⃣ OFFER HELP FLOW (PROFESSION FILTERED)
+
+Show nearby requests based on user profession.
+
+Request card design:
+
+Help type
+
+Distance
+
+Budget
+
+Urgency level
+
+User rating
+
+Verified badge
+
+CTA:
+
+Accept Help Request
+
+6️⃣ CHAT SCREEN
+
+WhatsApp-style clean chat:
+
+Safety badge
+
+User verification indicator
+
+Share live location button
+
+Call option
+
+COMPLETE HELP button
+
+Simple & trust-focused.
+
+7️⃣ PAYMENT FLOW (ONLY FOR PAID REQUESTS)
+
+Minimal screen:
+
+Amount
+
+Platform fee
+
+Confirm payment button
+
+Trust indicators
+
+8️⃣ COMPLETION SCREEN
+
+OTP confirmation
+
+Success animation
+
+Rating & review
+
+Report user option
+
+9️⃣ PROFILE SCREEN
+
+Include:
+
+User name + profession
+
+Trust score
+
+Verification badge
+
+Total helps completed
+
+Ratings
+
+Earnings section
+
+Edit profession option
+
+🧩 HELP CATEGORY IDEAS
+
+Ride / Lift
+
+Delivery
+
+Vehicle Help
+
+Home Help
+
+Emergency Small Help
+
+Other
+
+🔐 TRUST & SAFETY UI (VISIBLE EVERYWHERE)
+
+Verified badges
+
+Ratings always visible
+
+Report user
+
+OTP-based completion
+
+Safe community messaging
+
+🧱 DESIGN SYSTEM (CONSISTENT ACROSS ALL SCREENS)
+
+Typography:
+
+Clean modern sans-serif
+
+Components:
+
+Rounded cards (16–20px)
+
+Soft shadows
+
+Large CTAs
+
+Consistent spacing
+
+Reusable card system
+
+Colors:
+
+Primary Blue (trust)
+
+Secondary Green (help/action)
+
+White background
+
+Light grey surfaces
+
+🧠 VISUAL GOAL
+
+Design should feel:
+
+As simple as Uber
+
+As trustworthy as BlaBlaCar
+
+But focused on universal local help, NOT rides.
+
+🎯 OUTPUT REQUIRED
+
+Generate:
+
+Complete mobile UX flow (all screens)
+
+Consistent design system
+
+Developer-friendly reusable components
+
+Modern startup-grade UI
+
+Android-first layout
+
+⚠️ IMPORTANT RULE
+
+This is NOT a ride-sharing UI.
+
+Focus on:
+
+Instant local help
+
+Universal assistance
+
+Trust + speed + simplicity
