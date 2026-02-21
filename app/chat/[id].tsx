@@ -188,6 +188,9 @@ export default function ChatScreen() {
               onChangeText={setInputText}
               multiline
               maxLength={500}
+              returnKeyType="send"
+              blurOnSubmit={false}
+              onSubmitEditing={sendMessage}
             />
           </View>
           <Pressable

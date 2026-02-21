@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
 import { useAuth } from '@/lib/auth-context';
-import { CATEGORY_PROFESSION_MAP, type HelpRequest, type HelpCategory } from '@/lib/types';
+import { CATEGORY_PROFESSION_MAP, CATEGORY_ICON_MAP, type HelpRequest, type HelpCategory } from '@/lib/types';
 import { generateSampleRequests, getHelpRequests, updateHelpRequest } from '@/lib/storage';
 import { useFocusEffect } from 'expo-router';
 
@@ -137,6 +137,9 @@ function RequestCard({ request, onAccept, index }: { request: HelpRequest; onAcc
         </View>
 
         <View style={styles.categoryRow}>
+          <View style={styles.categoryIconSmall}>
+            <Ionicons name={(CATEGORY_ICON_MAP[request.category as HelpCategory]?.name || 'help-circle-outline') as any} size={18} color={Colors.primary} />
+          </View>
           <Text style={styles.categoryText}>{request.category}</Text>
         </View>
 
@@ -283,7 +286,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   categoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 8,
+  },
+  categoryIconSmall: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: Colors.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   categoryText: {
     fontFamily: 'Inter_600SemiBold',

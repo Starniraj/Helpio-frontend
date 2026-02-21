@@ -112,7 +112,7 @@ export default function NeedHelpScreen() {
                 {HELP_CATEGORIES.map((cat, i) => {
                   const iconInfo = CATEGORY_ICON_MAP[cat];
                   return (
-                    <Animated.View key={cat} entering={FadeInDown.delay(150 + i * 50).duration(400)}>
+                    <Animated.View key={cat} entering={FadeInDown.delay(150 + i * 50).duration(400)} style={styles.categoryAnimWrap}>
                       <Pressable
                         style={[styles.categoryCard, category === cat && styles.categoryCardActive]}
                         onPress={() => {
@@ -320,18 +320,19 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 14,
+    gap: 12,
+  },
+  categoryAnimWrap: {
+    width: '100%',
   },
   categoryCard: {
-    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
     backgroundColor: Colors.surface,
     borderRadius: 16,
-    padding: 18,
+    paddingVertical: 20,
+    paddingHorizontal: 18,
     borderWidth: 1.5,
     borderColor: Colors.border,
   },

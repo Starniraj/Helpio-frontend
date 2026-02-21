@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -21,11 +21,14 @@ import { PROFESSIONS, PROFESSION_ICONS, type Profession } from '@/lib/types';
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
-  const [step, setStep] = useState<'welcome' | 'details'>('welcome');
+  const [step, setStep] = useState<'welcome' | 'details' | 'otp'>('welcome');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [profession, setProfession] = useState<Profession | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [otp, setOtp] = useState(['', '', '', '']);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const otpRefs = useRef<(TextInput | null)[]>([]);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const webBottomInset = Platform.OS === 'web' ? 34 : 0;
@@ -35,21 +38,47 @@ export default function OnboardingScreen() {
     setStep('details');
   };
 
-  const handleLogin = async () => {
+  const handleSendOtp = () => {
     if (!name.trim() || !phone.trim() || !profession) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setIsLoading(true);
+    setStep('otp');
+  };
+
+  const handleOtpChange = (value: string, index: number) => {
+    const newOtp = [...otp];
+    newOtp[index] = value;
+    setOtp(newOtp);
+    if (value && index < 3) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyPress = (key: string, index: number) => {
+    if (key === 'Backspace' && !otp[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+      const newOtp = [...otp];
+      newOtp[index - 1] = '';
+      setOtp(newOtp);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    const otpCode = otp.join('');
+    if (otpCode.length < 4 || !profession) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setOtpVerifying(true);
     try {
       await login(name.trim(), phone.trim(), profession);
       router.replace('/(tabs)');
     } catch (e) {
       console.error(e);
     } finally {
-      setIsLoading(false);
+      setOtpVerifying(false);
     }
   };
 
   const canSubmit = name.trim().length > 0 && phone.trim().length >= 10 && profession;
+  const otpFilled = otp.every(d => d.length === 1);
 
   if (step === 'welcome') {
     return (
@@ -93,6 +122,85 @@ export default function OnboardingScreen() {
           </Pressable>
         </Animated.View>
       </View>
+    );
+  }
+
+  if (step === 'otp') {
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
+        <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+          <View style={styles.otpContent}>
+            <Animated.View entering={FadeInDown.delay(100).duration(500)}>
+              <Pressable onPress={() => setStep('details')} style={styles.backButton}>
+                <Ionicons name="arrow-back" size={24} color={Colors.text} />
+              </Pressable>
+            </Animated.View>
+
+            <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.otpIconContainer}>
+              <View style={styles.otpIconCircle}>
+                <Ionicons name="chatbubble-ellipses" size={36} color={Colors.primary} />
+              </View>
+            </Animated.View>
+
+            <Animated.Text entering={FadeInDown.delay(300).duration(500)} style={styles.otpTitle}>
+              Verify your number
+            </Animated.Text>
+            <Animated.Text entering={FadeInDown.delay(400).duration(500)} style={styles.otpSubtitle}>
+              We sent a 4-digit code to{'\n'}
+              <Text style={styles.otpPhone}>+91 {phone}</Text>
+            </Animated.Text>
+
+            <Animated.View entering={FadeInDown.delay(500).duration(500)} style={styles.otpBoxRow}>
+              {[0, 1, 2, 3].map((i) => (
+                <TextInput
+                  key={i}
+                  ref={(ref) => { otpRefs.current[i] = ref; }}
+                  style={[styles.otpBox, otp[i] ? styles.otpBoxFilled : null]}
+                  value={otp[i]}
+                  onChangeText={(val) => handleOtpChange(val.replace(/[^0-9]/g, ''), i)}
+                  onKeyPress={({ nativeEvent }) => handleOtpKeyPress(nativeEvent.key, i)}
+                  keyboardType="number-pad"
+                  maxLength={1}
+                  textAlign="center"
+                  autoFocus={i === 0}
+                />
+              ))}
+            </Animated.View>
+
+            <Animated.View entering={FadeInDown.delay(600).duration(500)} style={styles.otpResendRow}>
+              <Text style={styles.otpResendText}>Didn't receive the code?</Text>
+              <Pressable onPress={() => Haptics.selectionAsync()}>
+                <Text style={styles.otpResendLink}>Resend</Text>
+              </Pressable>
+            </Animated.View>
+
+            <Animated.Text entering={FadeInDown.delay(700).duration(500)} style={styles.otpHint}>
+              Demo: Enter any 4 digits to continue
+            </Animated.Text>
+          </View>
+
+          <View style={[styles.bottomBar, { paddingBottom: insets.bottom + webBottomInset + 16 }]}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.primaryButton,
+                !otpFilled && styles.buttonDisabled,
+                pressed && !!otpFilled && styles.buttonPressed,
+              ]}
+              onPress={handleVerifyOtp}
+              disabled={!otpFilled || otpVerifying}
+            >
+              <Text style={[styles.primaryButtonText, !otpFilled && styles.buttonTextDisabled]}>
+                {otpVerifying ? 'Verifying...' : 'Verify & Continue'}
+              </Text>
+              {!otpVerifying && <Ionicons name="checkmark-circle" size={20} color={otpFilled ? Colors.white : Colors.textTertiary} />}
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     );
   }
 
@@ -178,11 +286,11 @@ export default function OnboardingScreen() {
               !canSubmit && styles.buttonDisabled,
               pressed && !!canSubmit && styles.buttonPressed,
             ]}
-            onPress={handleLogin}
+            onPress={handleSendOtp}
             disabled={!canSubmit || isLoading}
           >
             <Text style={[styles.primaryButtonText, !canSubmit && styles.buttonTextDisabled]}>
-              {isLoading ? 'Setting up...' : 'Continue'}
+              Send OTP
             </Text>
             {!isLoading && <Ionicons name="arrow-forward" size={20} color={canSubmit ? Colors.white : Colors.textTertiary} />}
           </Pressable>
@@ -387,5 +495,85 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.borderLight,
     backgroundColor: Colors.background,
+  },
+  otpContent: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+  },
+  otpIconContainer: {
+    alignItems: 'center',
+    marginTop: 32,
+    marginBottom: 28,
+  },
+  otpIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    backgroundColor: Colors.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  otpTitle: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 26,
+    color: Colors.text,
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  otpSubtitle: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 15,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 36,
+  },
+  otpPhone: {
+    fontFamily: 'Inter_600SemiBold',
+    color: Colors.text,
+  },
+  otpBoxRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 14,
+    marginBottom: 28,
+  },
+  otpBox: {
+    width: 60,
+    height: 64,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    fontFamily: 'Inter_700Bold',
+    fontSize: 26,
+    color: Colors.text,
+  },
+  otpBoxFilled: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  otpResendRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 16,
+  },
+  otpResendText: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
+  otpResendLink: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 14,
+    color: Colors.primary,
+  },
+  otpHint: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    color: Colors.textTertiary,
+    textAlign: 'center',
   },
 });
