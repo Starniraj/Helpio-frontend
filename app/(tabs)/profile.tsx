@@ -31,8 +31,23 @@ export default function ProfileScreen() {
         text: 'Log Out',
         style: 'destructive',
         onPress: async () => {
-          await logout();
-          router.replace('/onboarding');
+          try {
+            console.log('[Profile] Logout button pressed');
+            
+            // Call logout function
+            await logout();
+            console.log('[Profile] Logout complete, navigating to onboarding');
+            
+            // Force navigation with small delay to ensure state updates
+            setTimeout(() => {
+              console.log('[Profile] Navigating now');
+              router.replace('/onboarding');
+            }, 100);
+          } catch (error) {
+            console.error('[Profile] Logout error:', error);
+            // Try to navigate anyway
+            router.replace('/onboarding');
+          }
         },
       },
     ]);

@@ -7,13 +7,15 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
-import { AuthProvider } from "@/lib/auth-context";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { StatusBar } from "expo-status-bar";
+import { router } from "expo-router";
 
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
+  const { user, isLoading } = useAuth();
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -27,7 +29,25 @@ function RootLayoutNav() {
     }
   }, [fontsLoaded]);
 
-  if (!fontsLoaded) {
+  // Route guard - listen to user changes and redirect
+  // useEffect(() => {
+  //   if (isLoading) {
+  //     console.log('[RootLayout] Still loading...');
+  //     return;
+  //   }
+
+  //   console.log('[RootLayout] Auth state changed - User:', user ? `${user.name}` : 'null');
+
+  //   if (user) {
+  //     console.log('[RootLayout] User exists, redirecting to (tabs)');
+  //     router.replace('(tabs)');
+  //   } else {
+  //     console.log('[RootLayout] No user, redirecting to onboarding');
+  //     router.replace('onboarding');
+  //   }
+  // }, [user, isLoading]);
+
+  if (!fontsLoaded || isLoading) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="large" color="#2563EB" />
@@ -36,7 +56,7 @@ function RootLayoutNav() {
   }
 
   return (
-    <Stack screenOptions={{ headerBackTitle: "Back" }}>
+    <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen
@@ -69,6 +89,7 @@ function RootLayoutNav() {
     </Stack>
   );
 }
+
 
 export default function RootLayout() {
   return (

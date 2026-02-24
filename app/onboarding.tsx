@@ -9,6 +9,14 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from 'react-native';
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  reload,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
+
+import { auth } from "@/lib/firebase";
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
@@ -24,11 +32,11 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState<'welcome' | 'details' | 'otp'>('welcome');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [profession, setProfession] = useState<Profession | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [otp, setOtp] = useState(['', '', '', '']);
   const [otpVerifying, setOtpVerifying] = useState(false);
-  const otpRefs = useRef<(TextInput | null)[]>([]);
+  const [firebaseUser, setFirebaseUser] = useState<any>(null);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const webBottomInset = Platform.OS === 'web' ? 34 : 0;
@@ -38,47 +46,176 @@ export default function OnboardingScreen() {
     setStep('details');
   };
 
-  const handleSendOtp = () => {
-    if (!name.trim() || !phone.trim() || !profession) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setStep('otp');
-  };
+  // Firebase user creation - sends verification email
+  const handleSendOtp = async () => {
+    if (!name.trim() || !phone.trim() || !email.trim() || !profession) return;
 
-  const handleOtpChange = (value: string, index: number) => {
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
-    if (value && index < 3) {
-      otpRefs.current[index + 1]?.focus();
+    try {
+      setIsLoading(true);
+
+      // Temporary password
+      const tempPassword = "Temp@123456";
+
+      let userCredential;
+
+      try {
+        // Try to create new user
+        userCredential = await createUserWithEmailAndPassword(
+          auth,
+          email.trim(),
+          tempPassword
+        );
+
+        await sendEmailVerification(userCredential.user);
+      } catch (createError: any) {
+        // Handle "email-already-in-use" error
+        if (createError.code === 'auth/email-already-in-use') {
+          console.log('Email already exists, attempting to sign in...');
+          
+          try {
+            // Try to sign in with existing email
+            userCredential = await signInWithEmailAndPassword(
+              auth,
+              email.trim(),
+              tempPassword
+            );
+
+            // Check if email is already verified
+            if (userCredential.user.emailVerified) {
+              // Skip verification and go directly to login
+              setFirebaseUser(userCredential.user);
+              await reload(userCredential.user);
+              
+              // Direct login without verification
+              const token = await userCredential.user.getIdToken();
+              
+              try {
+                const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/api/auth/sync`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify({
+                    firebaseUid: userCredential.user.uid,
+                    name,
+                    phone,
+                    email,
+                    profession,
+                  }),
+                });
+
+                if (!response.ok) {
+                  throw new Error('Backend sync failed');
+                }
+              } catch (syncError) {
+                console.error('Backend sync error:', syncError);
+              }
+
+              await login(name.trim(), phone.trim(), email.trim(), profession);
+              router.replace("/(tabs)");
+              return;
+            } else {
+              // Email still needs verification
+              setFirebaseUser(userCredential.user);
+              setStep("otp");
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            }
+          } catch (signInError: any) {
+            console.error('Sign in error:', signInError);
+            alert('This email is already registered but password is incorrect.');
+          }
+          return;
+        }
+
+        // Other Firebase errors
+        throw createError;
+      }
+
+      setFirebaseUser(userCredential.user);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setStep("otp");
+    } catch (e: any) {
+      console.error('Firebase error:', e);
+      alert(e.message || 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleOtpKeyPress = (key: string, index: number) => {
-    if (key === 'Backspace' && !otp[index] && index > 0) {
-      otpRefs.current[index - 1]?.focus();
-      const newOtp = [...otp];
-      newOtp[index - 1] = '';
-      setOtp(newOtp);
-    }
-  };
+  //handle verify otp by checking if email is verified in firebase, since we are using email for verification
 
   const handleVerifyOtp = async () => {
-    const otpCode = otp.join('');
-    if (otpCode.length < 4 || !profession) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setOtpVerifying(true);
-    try {
-      await login(name.trim(), phone.trim(), profession);
-      router.replace('/(tabs)');
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setOtpVerifying(false);
-    }
-  };
+  if (!firebaseUser || !profession) return;
 
-  const canSubmit = name.trim().length > 0 && phone.trim().length >= 10 && profession;
-  const otpFilled = otp.every(d => d.length === 1);
+  setOtpVerifying(true);
+
+  try {
+    // 🔥 reload firebase user to get fresh email verification status
+    await reload(firebaseUser);
+
+    // ✅ Check CURRENT user (not firebaseUser state)
+    const currentUser = auth.currentUser;
+    
+    if (!currentUser) {
+      alert("Session expired. Please try again.");
+      setStep('details');
+      return;
+    }
+
+    if (!currentUser.emailVerified) {
+      alert("Please verify your email first. Check your inbox for verification link.");
+      return;
+    }
+
+    console.log('✅ Email verified! Logging in...');
+
+    // ✅ Get Firebase token
+    const token = await currentUser.getIdToken();
+
+    // 📤 BACKEND SYNC - send user data to backend
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/api/auth/sync`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          firebaseUid: currentUser.uid,
+          name,
+          phone,
+          email,
+          profession,
+        }),
+      });
+
+      if (!response.ok) {
+        console.error('Backend sync failed:', response.statusText);
+      }
+    } catch (syncError) {
+      console.error('Backend sync error:', syncError);
+      // Continue with local login even if backend fails
+    }
+
+    // 💾 Local login (cache)
+    await login(
+      name.trim(),
+      phone.trim(),
+      email.trim(),
+      profession
+    );
+
+    router.replace("/(tabs)");
+
+  } catch (e) {
+    console.error('Verification error:', e);
+    alert('Verification failed. Please try again.');
+  } finally {
+    setOtpVerifying(false);
+  }
+};
+  const canSubmit = name.trim().length > 0 && phone.trim().length >= 10 && email.includes('@') && profession;
 
   if (step === 'welcome') {
     return (
@@ -90,7 +227,7 @@ export default function OnboardingScreen() {
             </View>
           </Animated.View>
           <Animated.Text entering={FadeInDown.delay(400).duration(600)} style={styles.brandName}>
-            Sahay
+            Helpio
           </Animated.Text>
           <Animated.Text entering={FadeInDown.delay(600).duration(600)} style={styles.tagline}>
             Instant local help,{'\n'}when you need it most
@@ -147,56 +284,34 @@ export default function OnboardingScreen() {
             </Animated.View>
 
             <Animated.Text entering={FadeInDown.delay(300).duration(500)} style={styles.otpTitle}>
-              Verify your number
+              Verify your email
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(400).duration(500)} style={styles.otpSubtitle}>
-              We sent a 4-digit code to{'\n'}
-              <Text style={styles.otpPhone}>+91 {phone}</Text>
+              We sent a verification link to{'\n'}
+              <Text style={styles.otpPhone}>{email}</Text>
+              {'\n\n'}
+              Click the link in your email inbox to verify your account, then come back and tap the button below.
             </Animated.Text>
 
-            <Animated.View entering={FadeInDown.delay(500).duration(500)} style={styles.otpBoxRow}>
-              {[0, 1, 2, 3].map((i) => (
-                <TextInput
-                  key={i}
-                  ref={(ref) => { otpRefs.current[i] = ref; }}
-                  style={[styles.otpBox, otp[i] ? styles.otpBoxFilled : null]}
-                  value={otp[i]}
-                  onChangeText={(val) => handleOtpChange(val.replace(/[^0-9]/g, ''), i)}
-                  onKeyPress={({ nativeEvent }) => handleOtpKeyPress(nativeEvent.key, i)}
-                  keyboardType="number-pad"
-                  maxLength={1}
-                  textAlign="center"
-                  autoFocus={i === 0}
-                />
-              ))}
+            <Animated.View entering={FadeInDown.delay(500).duration(500)} style={styles.emailVerifyHint}>
+              <Ionicons name="mail-open" size={48} color={Colors.primary} />
+              <Text style={styles.hintText}>Check your email</Text>
             </Animated.View>
-
-            <Animated.View entering={FadeInDown.delay(600).duration(500)} style={styles.otpResendRow}>
-              <Text style={styles.otpResendText}>Didn't receive the code?</Text>
-              <Pressable onPress={() => Haptics.selectionAsync()}>
-                <Text style={styles.otpResendLink}>Resend</Text>
-              </Pressable>
-            </Animated.View>
-
-            <Animated.Text entering={FadeInDown.delay(700).duration(500)} style={styles.otpHint}>
-              Demo: Enter any 4 digits to continue
-            </Animated.Text>
           </View>
 
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + webBottomInset + 16 }]}>
             <Pressable
               style={({ pressed }) => [
                 styles.primaryButton,
-                !otpFilled && styles.buttonDisabled,
-                pressed && !!otpFilled && styles.buttonPressed,
+                pressed && styles.buttonPressed,
               ]}
-              onPress={handleVerifyOtp}
-              disabled={!otpFilled || otpVerifying}
+              onPress={handleVerifyOtp} 
+              disabled={otpVerifying}
             >
-              <Text style={[styles.primaryButtonText, !otpFilled && styles.buttonTextDisabled]}>
-                {otpVerifying ? 'Verifying...' : 'Verify & Continue'}
+              <Text style={[styles.primaryButtonText, otpVerifying && styles.buttonTextDisabled]}>
+                {otpVerifying ? 'Checking verification...' : 'I verified my email'}
               </Text>
-              {!otpVerifying && <Ionicons name="checkmark-circle" size={20} color={otpFilled ? Colors.white : Colors.textTertiary} />}
+              {!otpVerifying && <Ionicons name="checkmark-circle" size={20} color={Colors.white} />}
             </Pressable>
           </View>
         </View>
@@ -261,6 +376,22 @@ export default function OnboardingScreen() {
             </View>
           </Animated.View>
 
+
+<Animated.View entering={FadeInDown.delay(550).duration(500)} style={styles.inputGroup}>
+  <Text style={styles.inputLabel}>Email Address</Text>
+  <View style={styles.inputWrapper}>
+    <Ionicons name="mail-outline" size={20} color={Colors.textTertiary} />
+    <TextInput
+      style={styles.textInput}
+      placeholder="Enter your email"
+      placeholderTextColor={Colors.textTertiary}
+      value={email}
+      onChangeText={setEmail}
+      keyboardType="email-address"
+      autoCapitalize="none"
+    />
+  </View>
+</Animated.View>
           <Animated.View entering={FadeInDown.delay(600).duration(500)} style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Your Profession</Text>
             <View style={styles.professionGrid}>
@@ -290,7 +421,7 @@ export default function OnboardingScreen() {
             disabled={!canSubmit || isLoading}
           >
             <Text style={[styles.primaryButtonText, !canSubmit && styles.buttonTextDisabled]}>
-              Send OTP
+              Verify Email
             </Text>
             {!isLoading && <Ionicons name="arrow-forward" size={20} color={canSubmit ? Colors.white : Colors.textTertiary} />}
           </Pressable>
@@ -575,5 +706,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textTertiary,
     textAlign: 'center',
+  },
+  emailVerifyHint: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    gap: 12,
+  },
+  hintText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 16,
+    color: Colors.primary,
   },
 });

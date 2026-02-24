@@ -74,8 +74,10 @@ export interface UserProfile {
   id: string;
   name: string;
   phone: string;
+  email: string;
   profession: Profession;
   isVerified: boolean;
+  isEmailVerified: boolean;
   trustScore: number;
   totalHelps: number;
   rating: number;
