@@ -1,5 +1,6 @@
 import { type User, type InsertUser } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { create } from "domain";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -29,7 +30,16 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user : User = {
+     id,
+     name:insertUser.name,
+     firebaseUid:insertUser.firebaseUid,
+     email:insertUser.email,
+     phone:insertUser.phone,
+     profession:insertUser.profession,
+     createdAt: new Date(),
+     updateAt: new Date(),
+    } as unknown as User;
     this.users.set(id, user);
     return user;
   }

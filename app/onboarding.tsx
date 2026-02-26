@@ -87,30 +87,30 @@ export default function OnboardingScreen() {
               await reload(userCredential.user);
               
               // Direct login without verification
-              const token = await userCredential.user.getIdToken();
+              // const token = await userCredential.user.getIdToken();
               
-              try {
-                const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/api/auth/sync`, {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify({
-                    firebaseUid: userCredential.user.uid,
-                    name,
-                    phone,
-                    email,
-                    profession,
-                  }),
-                });
+              // try {
+              //   const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/api/auth/sync`, {
+              //     method: "POST",
+              //     headers: {
+              //       "Content-Type": "application/json",
+              //       Authorization: `Bearer ${token}`,
+              //     },
+              //     body: JSON.stringify({
+              //       firebaseUid: userCredential.user.uid,
+              //       name,
+              //       phone,
+              //       email,
+              //       profession,
+              //     }),
+              //   });
 
-                if (!response.ok) {
-                  throw new Error('Backend sync failed');
-                }
-              } catch (syncError) {
-                console.error('Backend sync error:', syncError);
-              }
+              //   if (!response.ok) {
+              //     throw new Error('Backend sync failed');
+              //   }
+              // } catch (syncError) {
+              //   console.error('Backend sync error:', syncError);
+              // }
 
               await login(name.trim(), phone.trim(), email.trim(), profession);
               router.replace("/(tabs)");
